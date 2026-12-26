@@ -1,0 +1,52 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install PyQt6 PyQt6-WebEngine pyinstaller
+      - run: pyinstaller --onefile --windowed --name Orion --add-data "home.html;." main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: dist/Orion.exe
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build deb and rpm
+        run: |
+          sudo apt-get update && sudo apt-get install -y rpm
+          VER=1.0.${GITHUB_RUN_NUMBER:-0}
+          R=$PWD/root
+          mkdir -p out
+          install -Dm644 main.py $R/usr/lib/orion-browser/main.py
+          install -Dm644 home.html $R/usr/lib/orion-browser/home.html
+          mkdir -p $R/usr/bin $R/usr/share/applications
+          printf '#!/bin/sh\nexec /usr/bin/python3 /usr/lib/orion-browser/main.py "$@"\n' > $R/usr/bin/orion-browser
+          chmod 755 $R/usr/bin/orion-browser
+          printf '[Desktop Entry]\nType=Application\nName=Orion Browser\nExec=orion-browser\nTerminal=false\nCategories=Network;WebBrowser;\n' > $R/usr/share/applications/orion-browser.desktop
+          printf 'Name: orion-browser\nVersion: %s\nRelease: 1\nSummary: Orion browser\nLicense: GPLv3\nBuildArch: noarch\nAutoReqProv: no\nRequires: python3, python3-pyqt6, python3-pyqt6-webengine\n%%description\nOrion browser\n%%install\nmkdir -p %%{buildroot}\ncp -a %s/. %%{buildroot}/\n%%files\n/usr/bin/orion-browser\n/usr/lib/orion-browser\n/usr/share/applications/orion-browser.desktop\n' "$VER" "$R" > orion.spec
+          rpmbuild -bb --define "_topdir $PWD/rpm" orion.spec
+          cp rpm/RPMS/noarch/*.rpm out/
+          mkdir $R/DEBIAN
+          printf 'Package: orion-browser\nVersion: %s\nArchitecture: all\nMaintainer: Gavta <gavta@localhost>\nDepends: python3, python3-pyqt6, python3-pyqt6.qtwebengine\nDescription: Orion browser\n' "$VER" > $R/DEBIAN/control
+          dpkg-deb --root-owner-group --build $R out/orion-browser_${VER}_all.deb
+      - uses: actions/download-artifact@v4
+        with:
+          name: exe
+          path: out
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.$GITHUB_RUN_NUMBER" out/* --title "Orion 1.0.$GITHUB_RUN_NUMBER" --generate-notes
