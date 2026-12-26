@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Orion</title>
+<style>
+  body { margin:0; height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+         gap:28px; background:#000; color:#fff; font-family:system-ui,sans-serif; }
+  svg { width:180px; height:180px; animation:float 6s ease-in-out infinite; }
+  .moon { transform-origin:100px 100px; animation:spin 9s linear infinite; }
+  @keyframes float { 50% { transform:translateY(-10px); } }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { svg, .moon { animation:none; } }
+  h1 { margin:0; font-weight:200; letter-spacing:10px; }
+  input { width:min(560px,85vw); padding:14px 24px; border-radius:30px; border:1px solid #333;
+          background:#111; color:#fff; font-size:17px; outline:none; }
+  input:focus { border-color:#fff; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-width="4">
+  <g transform="rotate(-20 100 100)">
+    <path d="M15 100 A85 24 0 0 1 185 100"/>
+    <circle cx="100" cy="100" r="46" fill="#fff" stroke="none"/>
+    <path d="M15 100 A85 24 0 0 0 185 100" stroke="#000" stroke-width="12"/>
+    <path d="M15 100 A85 24 0 0 0 185 100"/>
+  </g>
+  <circle class="moon" cx="100" cy="12" r="4" fill="#fff" stroke="none"/>
+</svg>
+<h1>ORION</h1>
+<form action="https://www.google.com/search">
+  <input name="q" placeholder="Search the web" autocomplete="off" autofocus>
+</form>
+</body>
+</html>
